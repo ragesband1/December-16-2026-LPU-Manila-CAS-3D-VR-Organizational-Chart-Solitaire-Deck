@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LPU Manila CAS — 3D VR Organizational Chart & Solitaire Deck</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --lpu-crimson: #8b0000;
+      --lpu-red: #c8102e;
+      --lpu-gold: #eab308;
+      --lpu-amber: #f59e0b;
+      --bg-deep: #09070d;
+      --card-surface: rgba(24, 20, 34, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 0%, #2a0a14 0%, #0d0a14 45%, #050408 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 3D VR Spatial Perspective Stage */
+    .vr-stage-wrapper {
+      perspective: 1600px;
+      transform-style: preserve-3d;
+    }
+
+    .vr-spatial-board {
+      transform-style: preserve-3d;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .vr-grid-floor {
+      background-image:
+        linear-gradient(to right, rgba(234, 179, 8, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(200, 16, 46, 0.1) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* Stereoscopic VR Mode Split Effect */
+    body.vr-mode-active .vr-stage-wrapper {
+      box-shadow: inset 0 0 80px rgba(234, 179, 8, 0.25), 0 0 60px rgba(200, 16, 46, 0.4);
+      border: 2px solid rgba(234, 179, 8, 0.5);
+    }
+
+    body.vr-mode-active .vr-node-card {
+      box-shadow: -3px 0 0 rgba(0, 240, 255, 0.35), 3px 0 0 rgba(255, 0, 85, 0.35), 0 18px 40px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Glassmorphic Org Chart Node */
+    .vr-node-card {
+      background: linear-gradient(145deg, rgba(30, 24, 42, 0.92), rgba(16, 13, 24, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+      transform-style: preserve-3d;
+    }
+
+    .vr-node-card:hover {
+      transform: translateY(-8px) translateZ(28px) scale(1.04);
+      border-color: rgba(234, 179, 8, 0.85);
+      box-shadow: 0 22px 45px rgba(200, 16, 46, 0.45), 0 0 22px rgba(234, 179, 8, 0.35);
+      z-index: 30;
+    }
+
+    /* Solitaire Playing Card Styling */
+    .solitaire-pile {
+      min-height: 360px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%);
+      border: 1px dashed rgba(234, 179, 8, 0.28);
+      border-radius: 18px;
+      padding: 12px;
+      position: relative;
+    }
+
+    .solitaire-card {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(160deg, #fffdf9 0%, #f3ede2 100%);
+      color: #18181b;
+      border-radius: 14px;
+      border: 2px solid #d4af37;
+      box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.45), 0 8px 20px rgba(0, 0, 0, 0.5);
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, z-index 0s;
+      cursor: pointer;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    /* Stacked overlap in Solitaire column */
+    .solitaire-stack .solitaire-card:not(:first-child) {
+      margin-top: -135px;
+    }
+
+    /* Hover Pop-Out Reveal on Solitaire Card */
+    .solitaire-stack .solitaire-card:hover,
+    .solitaire-card.card-hovered {
+      transform: translateY(-28px) scale(1.07) rotate(-1.5deg);
+      z-index: 45 !important;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.75), 0 0 28px rgba(234, 179, 8, 0.8);
+      border-color: #c8102e;
+    }
+
+    /* Active Spotlight Modal Card */
+    .spotlight-card-enter {
+      animation: cardPopStage 0.45s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+    }
+
+    @keyframes cardPopStage {
+      0% {
+        opacity: 0;
+        transform: scale(0.55) translateY(60px) rotateY(-25deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0) rotateY(0deg);
+      }
+    }
+
+    /* Magic Bubble Vanish Animation */
+    .magic-bubble-dissolve {
+      animation: bubbleDissolveCard 0.65s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+      pointer-events: none;
+    }
+
+    @keyframes bubbleDissolveCard {
+      0% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+        filter: blur(0px) brightness(1);
+      }
+      45% {
+        opacity: 0.85;
+        transform: scale(1.12) translateY(-18px);
+        filter: blur(2px) brightness(1.45) hue-rotate(35deg);
+        border-radius: 42px;
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.25) translateY(-95px);
+        filter: blur(14px) brightness(2) hue-rotate(90deg);
+        border-radius: 999px;
+      }
+    }
+
+    /* Floating Iridescent Soap Bubble Particle */
+    .soap-bubble {
+      position: fixed;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 9999;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(165, 243, 252, 0.45) 45%, rgba(244, 114, 182, 0.35) 75%, rgba(234, 179, 8, 0.5) 100%);
+      box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.85), 0 0 14px rgba(125, 211, 252, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      animation: floatAndPop var(--dur, 1.1s) ease-out forwards;
+    }
+
+    @keyframes floatAndPop {
+      0% {
+        opacity: 0.95;
+        transform: translate(0, 0) scale(0.4);
+      }
+      70% {
+        opacity: 0.9;
+        transform: translate(var(--tx, 0px), var(--ty, -120px)) scale(1.15);
+      }
+      90% {
+        opacity: 0.6;
+        transform: translate(calc(var(--tx, 0px) * 1.15), calc(var(--ty, -120px) * 1.2)) scale(1.45);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(var(--tx, 0px) * 1.2), calc(var(--ty, -120px) * 1.3)) scale(1.8);
+      }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0a14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #8b0000;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #eab308;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500 selection:text-black">
+
+  <!-- TOP COMMAND HEADER & AUDIO/VR CONTROLS -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-black/75 border-b border-amber-500/25 shadow-2xl">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-red-700 via-red-900 to-amber-600 flex items-center justify-center shadow-lg border border-amber-400/50">
+          <span class="font-display font-extrabold text-lg text-amber-200 tracking-wider">LPU</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-base sm:text-xl font-bold tracking-wide text-amber-300">
+              LPU MANILA • COLLEGE OF ARTS AND SCIENCES
+            </h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest bg-red-900/70 text-amber-200 border border-amber-400/30">
+              3D VR & Solitaire Edition
+            </span>
+          </div>
+          <p class="text-xs text-slate-300">Interactive Spatial Organizational Chart, AI Voice Announcer & Magic Bubble Cards</p>
+        </div>
+      </div>
+
+      <!-- Interactive Audio, VR & Code Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnToggleAudio" onclick="toggleSoundFX()" class="px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-emerald-950/80 hover:bg-emerald-800/80 text-emerald-200 border border-emerald-500/40 transition shadow">
+          <span id="iconAudio">🔊</span>
+          <span id="labelAudio">SFX: ON</span>
+        </button>
+
+        <button id="btnToggleVoice" onclick="toggleAIVoice()" class="px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-indigo-950/80 hover:bg-indigo-800/80 text-indigo-200 border border-indigo-500/40 transition shadow">
+          <span id="iconVoice">🗣️</span>
+          <span id="labelVoice">AI Voice: ON</span>
+        </button>
+
+        <button id="btnToggleVR" onclick="toggleVRMode()" class="px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-amber-950/80 hover:bg-amber-800/80 text-amber-200 border border-amber-500/40 transition shadow">
+          <span>🥽</span>
+          <span id="labelVR">VR 3D Tilt: ON</span>
+        </button>
+
+        <button onclick="openSourceModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-gradient-to-r from-red-700 to-amber-600 hover:from-red-600 hover:to-amber-500 text-white shadow-lg transition">
+          <span>💻</span>
+          <span>Get Full Code</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- AUTOMATIC FACE PORTRAIT CROPPER & PHOTO MAPPER BAR -->
+  <section class="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5">
+    <div class="rounded-2xl bg-gradient-to-r from-red-950/70 via-slate-900/90 to-amber-950/60 border border-amber-500/35 p-4 sm:p-5 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500 text-black uppercase tracking-wider">Auto Face Extractor</span>
+            <h2 class="text-sm sm:text-base font-bold text-white">Upload Org Chart Photos para I-crop ang Mga Mukha Nila Automatically!</h2>
+          </div>
+          <p class="text-xs text-slate-300 max-w-3xl">
+            Piliin ang lahat ng <strong class="text-amber-300">8 Organizational Chart photos</strong> na sinend mo (pwede multiple select). Awtomatikong ika-crop ng system ang mukha ng bawat Dean, Chair, Faculty, at Staff at ilalagay sa 3D Org Chart at Solitaire Cards!
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg transition transform hover:scale-105">
+            <span>📸 Select Org Chart Photos (1–8 Files)</span>
+            <input id="orgPhotoUploader" type="file" accept="image/*" multiple class="hidden" onchange="handleOrgPhotosUpload(event)" />
+          </label>
+          <button onclick="openManualPhotoAssigner()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 border border-amber-400/30 text-xs font-semibold transition">
+            🖼️ Assign Individual Photo
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Bar for Cropped Faces -->
+      <div id="uploadStatusBanner" class="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="faceCropStatusText">Ready: Showing high-contrast portrait badges for all 96 CAS personnel. Upload the 8 org chart photos to map real faces!</span>
+        </div>
+        <div class="text-amber-300 font-semibold">
+          Total Personnel Loaded: <span id="totalPersonnelCount">96</span> across 8 Sectors
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEARCH & SECTOR FILTER CONTROLS -->
+  <section class="max-w-[1600px] mx-auto px-4 sm:px-6 pt-5">
+    <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-slate-900/75 border border-white/10 p-3.5 rounded-2xl backdrop-blur-md">
+      <!-- Search Box -->
+      <div class="relative flex-1 max-w-md">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search name, role, or sector (e.g. Alipio, Perez, BCJMMA)..."
+          oninput="filterPersonnel()"
+          class="w-full pl-10 pr-4 py-2 rounded-xl bg-black/60 border border-white/15 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400 transition"
+        />
+      </div>
+
+      <!-- Sector Filter Pills -->
+      <div id="sectorFilterBar" class="flex flex-wrap items-center gap-1.5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 1: 3D VR SPATIAL ORGANIZATIONAL CHART -->
+  <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="font-display text-lg sm:text-2xl font-bold text-amber-300 flex items-center gap-2">
+          <span>🌐</span>
+          <span>3D VR Spatial Organizational Chart</span>
+        </h2>
+        <p class="text-xs text-slate-400">Move your mouse to tilt the 3D VR stage. Hover or click any member to trigger AI Voice + Holo Card preview.</p>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 text-xs text-amber-200/80 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-xl">
+        <span>✨ Tip: Click any card to inspect, then click outside for Magic Bubble-Pop Vanish!</span>
+      </div>
+    </div>
+
+    <div id="vrStageWrapper" class="vr-stage-wrapper rounded-3xl vr-grid-floor border border-amber-500/25 bg-black/40 p-4 sm:p-6 shadow-2xl overflow-hidden">
+      <div id="vrSpatialBoard" class="vr-spatial-board space-y-8">
+        <!-- Admin Leadership Tier + Department Columns rendered via JS -->
+      </div>
+    </div>
+  </main>
+
+  <!-- SECTION 2: INTERACTIVE SOLITAIRE SECTOR CARDS DECK -->
+  <section class="max-w-[1600px] mx-auto px-4 sm:px-6 pt-4 pb-20">
+    <div class="rounded-3xl bg-gradient-to-b from-emerald-950/35 via-slate-950/85 to-black/95 border-2 border-amber-500/30 p-5 sm:p-8 shadow-2xl">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-amber-500/20">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-2xl">🃏</span>
+            <h2 class="font-display text-xl sm:text-3xl font-extrabold text-amber-300 tracking-wide">
+              CAS Solitaire Sector Cards Gallery
+            </h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            Naka-arrange per Sector ang bawat personnel bilang <strong class="text-amber-300">Solitaire Playing Cards</strong>.
+            <span class="text-emerald-300 font-semibold">I-hover</span> para lumabas at umangat ang card;
+            <span class="text-pink-300 font-semibold">i-click para i-spotlight, at mag-click sa labas</span> para mawala na parang bula na may magic sound effects!
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="toggleSolitaireSpread()" id="btnSpreadMode" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-bold transition">
+            🂡 Mode: Classic Solitaire Cascade
+          </button>
+        </div>
+      </div>
+
+      <!-- Solitaire Columns Grid (8 Sectors) -->
+      <div id="solitaireBoardGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <!-- Populated dynamically with Solitaire Cards per Sector -->
+      </div>
+    </div>
+  </section>
+
+  <!-- SPOTLIGHT POP-OUT CARD OVERLAY (CLICK OUTSIDE = MAGIC BUBBLE POP VANISH) -->
+  <div id="cardSpotlightBackdrop" onclick="dismissSpotlightWithMagicBubbles(event)" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div id="spotlightCardContainer" onclick="event.stopPropagation()" class="relative max-w-sm w-full">
+      <!-- Injected high-detail Solitaire / VR Holo Card -->
+    </div>
+  </div>
+
+  <!-- MANUAL INDIVIDUAL PHOTO ASSIGNER MODAL -->
+  <div id="manualPhotoModal" onclick="closeManualPhotoAssigner()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div onclick="event.stopPropagation()" class="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <h3 class="font-display font-bold text-lg text-amber-300">🖼️ Assign Portrait Photo to Personnel</h3>
+        <button onclick="closeManualPhotoAssigner()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div class="space-y-3">
+        <label class="block text-xs font-semibold text-slate-300">1. Select Faculty / Admin Member:</label>
+        <select id="manualPersonSelect" class="w-full p-2.5 rounded-xl bg-black/70 border border-white/20 text-sm text-white">
+          <!-- Options populated by JS -->
+        </select>
+
+        <label class="block text-xs font-semibold text-slate-300">2. Upload Portrait Image:</label>
+        <input type="file" accept="image/*" onchange="handleSinglePersonPhoto(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-black hover:file:bg-amber-400 cursor-pointer" />
+      </div>
+      <div class="flex justify-end pt-2">
+        <button onclick="closeManualPhotoAssigner()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOURCE CODE VIEWER & COPY MODAL -->
+  <div id="sourceCodeModal" onclick="closeSourceModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-4">
+    <div onclick="event.stopPropagation()" class="bg-slate-950 border border-amber-500/50 rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 bg-slate-900 border-b border-white/10">
+        <div class="flex items-center gap-2">
+          <span class="text-amber-400">💻</span>
+          <h3 class="font-display font-bold text-sm sm:text-base text-amber-300">Complete Standalone HTML / CSS / JS Source Code</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyFullSourceCode()" id="btnCopyCode" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">
+            📋 Copy Code
+          </button>
+          <button onclick="closeSourceModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 text-xs font-bold">
+            ✕ Close
+          </button>
+        </div>
+      </div>
+      <textarea id="sourceCodeTextarea" readonly class="flex-1 w-full p-4 bg-black text-emerald-300 font-mono-code text-xs focus:outline-none resize-none leading-relaxed"></textarea>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900/95 border border-amber-400/60 text-amber-200 text-xs font-semibold shadow-2xl">
+    <span id="toastIcon">✨</span>
+    <span id="toastText">Notification</span>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. COMPLETE LPU MANILA CAS ORGANIZATIONAL CHART DATASET (ALL 8 PHOTOS)
+     *************************************************************************/
+    const SECTORS = [
+      {
+        id: 'admin',
+        name: 'ADMIN & DEANSHIP',
+        shortName: 'ADMIN',
+        suit: '♠',
+        suitColor: 'text-slate-900',
+        accent: 'from-amber-600 to-red-800',
+        badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+        members: [
+          { id: 'adm-1', name: 'DR. CLARENCE ELLA ALIPIO', role: 'DEAN', rank: 'K', isLeader: true, sheetHint: 'admin', gridPos: { col: 0, row: 0, cols: 1, rows: 5 } },
+          { id: 'adm-2', name: 'MS. IRENE CRUZ', role: 'COLLEGE COORDINATOR', rank: 'Q', isLeader: true, sheetHint: 'admin', gridPos: { col: 0, row: 1, cols: 1, rows: 5 } },
+          { id: 'adm-3', name: 'MR. RICKY MARC VILLARIN', role: 'INTERNSHIP COORDINATOR', rank: 'J', isLeader: false, sheetHint: 'admin', gridPos: { col: 0, row: 2, cols: 1, rows: 5 } },
+          { id: 'adm-4', name: 'MS. VIRGINIA PAULA GUILLERMO', role: 'OFFICE SECRETARY', rank: '10', isLeader: false, sheetHint: 'admin', gridPos: { col: 0, row: 3, cols: 1, rows: 5 } },
+          { id: 'adm-5', name: 'MR. JAYPEE STEVEN ARISTORENAS', role: 'STUDIO SUPERVISOR', rank: '9', isLeader: false, sheetHint: 'admin', gridPos: { col: 0, row: 4, cols: 1, rows: 5 } },
+          { id: 'adm-6', name: 'MR. ELPIDIO BEROU', role: 'OFFICE STAFF (ADMIN STAFF)', rank: '8', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 0, row: 4, cols: 3, rows: 5 } }
+        ]
+      },
+      {
+        id: 'socsci',
+        name: 'SOCIAL SCIENCES AND LEGAL MANAGEMENT',
+        shortName: 'SOCIAL SCIENCES & LEGAL MGMT',
+        suit: '♥',
+        suitColor: 'text-red-700',
+        accent: 'from-red-700 to-rose-900',
+        badgeBg: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
+        members: [
+          { id: 'ss-0', name: 'MR. MARK ANTOLIN MARFAL', role: 'CHAIR, SOCIAL SCIENCES AND LEGAL MANAGEMENT', rank: 'K', isLeader: true, sheetHint: 'socsci', gridPos: { col: 2, row: 0, cols: 5, rows: 8 } },
+          { id: 'ss-1', name: 'ACCAD, GLENN', role: 'FACULTY', rank: 'A', isLeader: false, sheetHint: 'socsci', gridPos: { col: 0, row: 1, cols: 5, rows: 8 } },
+          { id: 'ss-2', name: 'ADRIANO, JOSELITO', role: 'FACULTY', rank: 'Q', isLeader: false, sheetHint: 'socsci', gridPos: { col: 1, row: 1, cols: 5, rows: 8 } },
+          { id: 'ss-3', name: 'ALCUETAS, REA MAE', role: 'FACULTY', rank: 'J', isLeader: false, sheetHint: 'socsci', gridPos: { col: 2, row: 1, cols: 5, rows: 8 } },
+          { id: 'ss-4', name: 'ALEGRE, ANDRIAN', role: 'FACULTY', rank: '10', isLeader: false, sheetHint: 'socsci', gridPos: { col: 3, row: 1, cols: 5, rows: 8 } },
+          { id: 'ss-5', name: 'ANGELO, JORDAN', role: 'FACULTY', rank: '9', isLeader: false, sheetHint: 'socsci', gridPos: { col: 4, row: 1, cols: 5, rows: 8 } },
+          { id: 'ss-6', name: 'AQUINO, JOSELITO', role: 'FACULTY', rank: '8', isLeader: false, sheetHint: 'socsci', gridPos: { col: 0, row: 2, cols: 5, rows: 8 } },
+          { id: 'ss-7', name: 'BALEZA, CHRISTOPHER', role: 'FACULTY', rank: '7', isLeader: false, sheetHint: 'socsci', gridPos: { col: 1, row: 2, cols: 5, rows: 8 } },
+          { id: 'ss-8', name: 'BONIFACIO, RENZ HECTOR', role: 'FACULTY', rank: '6', isLeader: false, sheetHint: 'socsci', gridPos: { col: 2, row: 2, cols: 5, rows: 8 } },
+          { id: 'ss-9', name: 'BORBE, ANALIZA', role: 'FACULTY', rank: '5', isLeader: false, sheetHint: 'socsci', gridPos: { col: 3, row: 2, cols: 5, rows: 8 } },
+          { id: 'ss-10', name: 'CARLOS, ABIGEIL', role: 'FACULTY', rank: '4', isLeader: false, sheetHint: 'socsci', gridPos: { col: 4, row: 2, cols: 5, rows: 8 } },
+          { id: 'ss-11', name: 'CLEMENTE, NATHANIEL', role: 'FACULTY', rank: '3', isLeader: false, sheetHint: 'socsci', gridPos: { col: 0, row: 3, cols: 5, rows: 8 } },
+          { id: 'ss-12', name: 'COLES, CLAUDINE', role: 'FACULTY', rank: '2', isLeader: false, sheetHint: 'socsci', gridPos: { col: 1, row: 3, cols: 5, rows: 8 } },
+          { id: 'ss-13', name: 'CUADRA, JOVY', role: 'FACULTY', rank: 'A', isLeader: false, sheetHint: 'socsci', gridPos: { col: 2, row: 3, cols: 5, rows: 8 } },
+          { id: 'ss-14', name: 'CUENTO, CHRISTIAN MARK', role: 'FACULTY', rank: 'Q', isLeader: false, sheetHint: 'socsci', gridPos: { col: 3, row: 3, cols: 5, rows: 8 } },
+          { id: 'ss-15', name: 'DE LEON, JAY ISRAEL', role: 'FACULTY', rank: 'J', isLeader: false, sheetHint: 'socsci', gridPos: { col: 4, row: 3, cols: 5, rows: 8 } },
+          { id: 'ss-16', name: 'DIMACYAT, JENNIFER', role: 'FACULTY', rank: '10', isLeader: false, sheetHint: 'socsci', gridPos: { col: 0, row: 4, cols: 5, rows: 8 } },
+          { id: 'ss-17', name: 'DONGEL, JOSEPH', role: 'FACULTY', rank: '9', isLeader: false, sheetHint: 'socsci', gridPos: { col: 1, row: 4, cols: 5, rows: 8 } },
+          { id: 'ss-18', name: 'GADON, MARY', role: 'FACULTY', rank: '8', isLeader: false, sheetHint: 'socsci', gridPos: { col: 2, row: 4, cols: 5, rows: 8 } },
+          { id: 'ss-19', name: 'GARCIA, GIANCARLO', role: 'FACULTY', rank: '7', isLeader: false, sheetHint: 'socsci', gridPos: { col: 3, row: 4, cols: 5, rows: 8 } },
+          { id: 'ss-20', name: 'GEÑORGA, ALEXANDRA MAE', role: 'FACULTY', rank: '6', isLeader: false, sheetHint: 'socsci', gridPos: { col: 4, row: 4, cols: 5, rows: 8 } },
+          { id: 'ss-21', name: 'HIPOLITO, MARK', role: 'FACULTY', rank: '5', isLeader: false, sheetHint: 'socsci', gridPos: { col: 0, row: 5, cols: 5, rows: 8 } },
+          { id: 'ss-22', name: 'LAGOY, ERIKA MAE', role: 'FACULTY', rank: '4', isLeader: false, sheetHint: 'socsci', gridPos: { col: 1, row: 5, cols: 5, rows: 8 } },
+          { id: 'ss-23', name: 'LARITA, MOAIRAH BANIELYN JOY', role: 'FACULTY', rank: '3', isLeader: false, sheetHint: 'socsci', gridPos: { col: 2, row: 5, cols: 5, rows: 8 } },
+          { id: 'ss-24', name: 'OCAMPO, BILLY JOE', role: 'FACULTY', rank: '2', isLeader: false, sheetHint: 'socsci', gridPos: { col: 3, row: 5, cols: 5, rows: 8 } },
+          { id: 'ss-25', name: 'OCAMPO, LOLITA', role: 'FACULTY', rank: 'A', isLeader: false, sheetHint: 'socsci', gridPos: { col: 4, row: 5, cols: 5, rows: 8 } },
+          { id: 'ss-26', name: 'PASTORES, JOEL', role: 'FACULTY', rank: 'Q', isLeader: false, sheetHint: 'socsci', gridPos: { col: 0, row: 6, cols: 5, rows: 8 } },
+          { id: 'ss-27', name: 'PASTRANA, BENJAMIN', role: 'FACULTY', rank: 'J', isLeader: false, sheetHint: 'socsci', gridPos: { col: 1, row: 6, cols: 5, rows: 8 } },
+          { id: 'ss-28', name: 'POSADAS, GEORGE', role: 'FACULTY', rank: '10', isLeader: false, sheetHint: 'socsci', gridPos: { col: 2, row: 6, cols: 5, rows: 8 } },
+          { id: 'ss-29', name: 'SOLIVEN, MONICA', role: 'FACULTY', rank: '9', isLeader: false, sheetHint: 'socsci', gridPos: { col: 3, row: 6, cols: 5, rows: 8 } },
+          { id: 'ss-30', name: 'VIJIGA, JANETTE', role: 'FACULTY', rank: '8', isLeader: false, sheetHint: 'socsci', gridPos: { col: 4, row: 6, cols: 5, rows: 8 } },
+          { id: 'ss-31', name: 'VILLANUEVA, RONN MICHAEL', role: 'FACULTY', rank: '7', isLeader: false, sheetHint: 'socsci', gridPos: { col: 2, row: 7, cols: 5, rows: 8 } }
+        ]
+      },
+      {
+        id: 'langhum',
+        name: 'LANGUAGES AND HUMANITIES',
+        shortName: 'LANGUAGES & HUMANITIES',
+        suit: '♦',
+        suitColor: 'text-red-700',
+        accent: 'from-amber-700 to-orange-900',
+        badgeBg: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
+        members: [
+          { id: 'lh-0', name: 'MS. HAYDEE CLAIRE DY', role: 'CHAIR, LANGUAGES AND HUMANITIES', rank: 'K', isLeader: true, sheetHint: 'langhum', gridPos: { col: 1, row: 0, cols: 3, rows: 5 } },
+          { id: 'lh-1', name: 'ADRIANO, HAZEL', role: 'FACULTY', rank: 'Q', isLeader: false, sheetHint: 'langhum', gridPos: { col: 0, row: 1, cols: 3, rows: 5 } },
+          { id: 'lh-2', name: 'FOLLERO, DARREN JOE', role: 'FACULTY', rank: 'J', isLeader: false, sheetHint: 'langhum', gridPos: { col: 1, row: 1, cols: 3, rows: 5 } },
+          { id: 'lh-3', name: 'JARDIN, CLAUDY-LETTE', role: 'FACULTY', rank: '10', isLeader: false, sheetHint: 'langhum', gridPos: { col: 2, row: 1, cols: 3, rows: 5 } },
+          { id: 'lh-4', name: 'JUAN, JENNIFER', role: 'FACULTY', rank: '9', isLeader: false, sheetHint: 'langhum', gridPos: { col: 0, row: 2, cols: 3, rows: 5 } },
+          { id: 'lh-5', name: 'MANALASTAS, JARED', role: 'FACULTY', rank: '8', isLeader: false, sheetHint: 'langhum', gridPos: { col: 1, row: 2, cols: 3, rows: 5 } },
+          { id: 'lh-6', name: 'MOYA, CRISTINA', role: 'FACULTY', rank: '7', isLeader: false, sheetHint: 'langhum', gridPos: { col: 2, row: 2, cols: 3, rows: 5 } },
+          { id: 'lh-7', name: 'NATAD, BILLY', role: 'FACULTY', rank: '6', isLeader: false, sheetHint: 'langhum', gridPos: { col: 0, row: 3, cols: 3, rows: 5 } },
+          { id: 'lh-8', name: 'NAVARRA, ALBERT', role: 'FACULTY', rank: '5', isLeader: false, sheetHint: 'langhum', gridPos: { col: 1, row: 3, cols: 3, rows: 5 } },
+          { id: 'lh-9', name: 'RODRIGUEZ, CHERRY ANN', role: 'FACULTY', rank: '4', isLeader: false, sheetHint: 'langhum', gridPos: { col: 2, row: 3, cols: 3, rows: 5 } },
+          { id: 'lh-10', name: 'VILLANUEVA, MARIEL COLEEN', role: 'FACULTY', rank: '3', isLeader: false, sheetHint: 'langhum', gridPos: { col: 1, row: 4, cols: 3, rows: 5 } }
+        ]
+      },
+      {
+        id: 'scimath',
+        name: 'SCIENCES AND MATHEMATICS',
+        shortName: 'SCIENCES & MATHEMATICS',
+        suit: '♣',
+        suitColor: 'text-slate-900',
+        accent: 'from-cyan-700 to-blue-950',
+        badgeBg: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
+        members: [
+          { id: 'sm-0', name: 'ENGR. MICHAEL PEREZ', role: 'CHAIR, SCIENCES AND MATHEMATICS', rank: 'K', isLeader: true, sheetHint: 'scimath', gridPos: { col: 1, row: 0, cols: 3, rows: 5 } },
+          { id: 'sm-1', name: 'ALEJO, SHERLYN', role: 'FACULTY', rank: 'Q', isLeader: false, sheetHint: 'scimath', gridPos: { col: 0, row: 1, cols: 3, rows: 5 } },
+          { id: 'sm-2', name: 'BANSA, HAZAM', role: 'FACULTY', rank: 'J', isLeader: false, sheetHint: 'scimath', gridPos: { col: 1, row: 1, cols: 3, rows: 5 } },
+          { id: 'sm-3', name: 'BOONGALING, CORIE CHUZA', role: 'FACULTY', rank: '10', isLeader: false, sheetHint: 'scimath', gridPos: { col: 2, row: 1, cols: 3, rows: 5 } },
+          { id: 'sm-4', name: 'BORROMEO, LORENZ', role: 'FACULTY', rank: '9', isLeader: false, sheetHint: 'scimath', gridPos: { col: 0, row: 2, cols: 3, rows: 5 } },
+          { id: 'sm-5', name: 'CAPARAS, AURAJUE', role: 'FACULTY', rank: '8', isLeader: false, sheetHint: 'scimath', gridPos: { col: 1, row: 2, cols: 3, rows: 5 } },
+          { id: 'sm-6', name: 'DELA CRUZ, SHAIRA DENISE', role: 'FACULTY', rank: '7', isLeader: false, sheetHint: 'scimath', gridPos: { col: 2, row: 2, cols: 3, rows: 5 } },
+          { id: 'sm-7', name: 'ESPINOLA, JOHN CHRISTIAN', role: 'FACULTY', rank: '6', isLeader: false, sheetHint: 'scimath', gridPos: { col: 0, row: 3, cols: 3, rows: 5 } },
+          { id: 'sm-8', name: 'GO, NIGEL IAN CHRISTOPHER', role: 'FACULTY', rank: '5', isLeader: false, sheetHint: 'scimath', gridPos: { col: 1, row: 3, cols: 3, rows: 5 } },
+          { id: 'sm-9', name: 'JOSE, SYRA LYNN', role: 'FACULTY', rank: '4', isLeader: false, sheetHint: 'scimath', gridPos: { col: 2, row: 3, cols: 3, rows: 5 } },
+          { id: 'sm-10', name: 'SOLIMAN, RONALDO', role: 'FACULTY', rank: '3', isLeader: false, sheetHint: 'scimath', gridPos: { col: 0, row: 4, cols: 3, rows: 5 } },
+          { id: 'sm-11', name: 'TADENA, NESTOR', role: 'FACULTY', rank: '2', isLeader: false, sheetHint: 'scimath', gridPos: { col: 2, row: 4, cols: 3, rows: 5 } }
+        ]
+      },
+      {
+        id: 'scilab',
+        name: 'SCIENCE LABORATORY',
+        shortName: 'SCIENCE LABORATORY',
+        suit: '♠',
+        suitColor: 'text-slate-900',
+        accent: 'from-teal-700 to-emerald-950',
+        badgeBg: 'bg-teal-500/20 text-teal-200 border-teal-400/40',
+        members: [
+          { id: 'sl-1', name: 'MS. DIANNE ALYSSA GAMIER', role: 'LABORATORY COORDINATOR', rank: 'Q', isLeader: true, sheetHint: 'scilab', gridPos: { col: 0, row: 0, cols: 2, rows: 1 } },
+          { id: 'sl-2', name: 'MS. JENNY MAE ESTORCA', role: 'LABORATORY ASSISTANT', rank: 'J', isLeader: false, sheetHint: 'scilab', gridPos: { col: 1, row: 0, cols: 2, rows: 1 } }
+        ]
+      },
+      {
+        id: 'psychphil',
+        name: 'PSYCHOLOGY AND PHILOSOPHY',
+        shortName: 'PSYCHOLOGY & PHILOSOPHY',
+        suit: '♥',
+        suitColor: 'text-red-700',
+        accent: 'from-purple-700 to-indigo-950',
+        badgeBg: 'bg-purple-500/20 text-purple-200 border-purple-400/40',
+        members: [
+          { id: 'pp-0', name: 'MS. SHELYN EXTRA', role: 'CHAIR, PSYCHOLOGY AND PHILOSOPHY', rank: 'K', isLeader: true, sheetHint: 'psych_admin', gridPos: { col: 1, row: 0, cols: 3, rows: 4 } },
+          { id: 'pp-1', name: 'CORPUZ, RIEL', role: 'FACULTY', rank: 'Q', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 0, row: 1, cols: 3, rows: 4 } },
+          { id: 'pp-2', name: 'DE GUZMAN, SHERRY ANNE', role: 'FACULTY', rank: 'J', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 1, row: 1, cols: 3, rows: 4 } },
+          { id: 'pp-3', name: 'GUANGCO, RENESSE CECILIA', role: 'FACULTY', rank: '10', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 2, row: 1, cols: 3, rows: 4 } },
+          { id: 'pp-4', name: 'JAYME, VINA ANGELIKA', role: 'FACULTY', rank: '9', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 0, row: 2, cols: 3, rows: 4 } },
+          { id: 'pp-5', name: 'MIÑOZA, PHILIP JAMES', role: 'FACULTY', rank: '8', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 1, row: 2, cols: 3, rows: 4 } },
+          { id: 'pp-6', name: 'MONES, MARIE BERNARD', role: 'FACULTY', rank: '7', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 2, row: 2, cols: 3, rows: 4 } },
+          { id: 'pp-7', name: 'SISON, MYLAH', role: 'FACULTY', rank: '6', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 0, row: 3, cols: 3, rows: 4 } },
+          { id: 'pp-8', name: 'VILLANUEVA, JOHN JUSTIN', role: 'FACULTY', rank: '5', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 1, row: 3, cols: 3, rows: 4 } },
+          { id: 'pp-9', name: 'YAMBAO, TRICIA', role: 'FACULTY', rank: '4', isLeader: false, sheetHint: 'psych_admin', gridPos: { col: 2, row: 3, cols: 3, rows: 4 } }
+        ]
+      },
+      {
+        id: 'pe',
+        name: 'PHYSICAL EDUCATION',
+        shortName: 'PHYSICAL EDUCATION',
+        suit: '♣',
+        suitColor: 'text-slate-900',
+        accent: 'from-emerald-700 to-green-950',
+        badgeBg: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+        members: [
+          { id: 'pe-0', name: 'MR. MARK PRADO', role: 'CHAIR, PHYSICAL EDUCATION', rank: 'K', isLeader: true, sheetHint: 'pe', gridPos: { col: 1, row: 0, cols: 3, rows: 6 } },
+          { id: 'pe-1', name: 'BELMIL, MICHAEL', role: 'FACULTY', rank: 'Q', isLeader: false, sheetHint: 'pe', gridPos: { col: 0, row: 1, cols: 3, rows: 6 } },
+          { id: 'pe-2', name: 'BUAN, LANIE', role: 'FACULTY', rank: 'J', isLeader: false, sheetHint: 'pe', gridPos: { col: 1, row: 1, cols: 3, rows: 6 } },
+          { id: 'pe-3', name: 'BUI, RONALDO', role: 'FACULTY', rank: '10', isLeader: false, sheetHint: 'pe', gridPos: { col: 2, row: 1, cols: 3, rows: 6 } },
+          { id: 'pe-4', name: 'CAPISTRANO, JUDELYN', role: 'FACULTY', rank: '9', isLeader: false, sheetHint: 'pe', gridPos: { col: 0, row: 2, cols: 3, rows: 6 } },
+          { id: 'pe-5', name: 'CONTRERAS, CONRADO', role: 'FACULTY', rank: '8', isLeader: false, sheetHint: 'pe', gridPos: { col: 1, row: 2, cols: 3, rows: 6 } },
+          { id: 'pe-6', name: 'CRUZ, IVAN HEINRICK', role: 'FACULTY', rank: '7', isLeader: false, sheetHint: 'pe', gridPos: { col: 2, row: 2, cols: 3, rows: 6 } },
+          { id: 'pe-7', name: 'LIWANAG, MARK LINSON', role: 'FACULTY', rank: '6', isLeader: false, sheetHint: 'pe', gridPos: { col: 0, row: 3, cols: 3, rows: 6 } },
+          { id: 'pe-8', name: 'LOZADA, MARK ANTHONY', role: 'FACULTY', rank: '5', isLeader: false, sheetHint: 'pe', gridPos: { col: 1, row: 3, cols: 3, rows: 6 } },
+          { id: 'pe-9', name: 'OCAMPO, ANGELINE', role: 'FACULTY', rank: '4', isLeader: false, sheetHint: 'pe', gridPos: { col: 2, row: 3, cols: 3, rows: 6 } },
+          { id: 'pe-10', name: 'PEÑAFIEL, CHRISTOPHER', role: 'FACULTY', rank: '3', isLeader: false, sheetHint: 'pe', gridPos: { col: 0, row: 4, cols: 3, rows: 6 } },
+          { id: 'pe-11', name: 'TORRES, JOHNELTE RAUL', role: 'FACULTY', rank: '2', isLeader: false, sheetHint: 'pe', gridPos: { col: 1, row: 4, cols: 3, rows: 6 } },
+          { id: 'pe-12', name: 'TUBERA, VIRGILIO', role: 'FACULTY', rank: 'A', isLeader: false, sheetHint: 'pe', gridPos: { col: 2, row: 4, cols: 3, rows: 6 } },
+          { id: 'pe-13', name: 'VILLARBA, MARK RODEL', role: 'FACULTY', rank: 'K', isLeader: false, sheetHint: 'pe', gridPos: { col: 1, row: 5, cols: 3, rows: 6 } }
+        ]
+      },
+      {
+        id: 'bcjmma',
+        name: 'BCJMMA',
+        shortName: 'BCJMMA',
+        suit: '♦',
+        suitColor: 'text-red-700',
+        accent: 'from-fuchsia-700 to-purple-950',
+        badgeBg: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/40',
+        members: [
+          { id: 'bc-0', name: 'DR. CLARENCE ELLA ALIPIO', role: 'ACTING CHAIR, BCJMMA', rank: 'K', isLeader: true, sheetHint: 'bcjmma', gridPos: { col: 1, row: 0, cols: 4, rows: 6 } },
+          { id: 'bc-1', name: 'DIANO, IRELAND', role: 'FACULTY', rank: 'Q', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 0, row: 1, cols: 4, rows: 6 } },
+          { id: 'bc-2', name: 'DONOVAN, MARIA MERZENAIDA', role: 'FACULTY', rank: 'J', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 1, row: 1, cols: 4, rows: 6 } },
+          { id: 'bc-3', name: 'ENTUNA, VINCENT JOSEPH', role: 'FACULTY', rank: '10', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 2, row: 1, cols: 4, rows: 6 } },
+          { id: 'bc-4', name: 'GAERLAN, MARIA JECIEL', role: 'FACULTY', rank: '9', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 3, row: 1, cols: 4, rows: 6 } },
+          { id: 'bc-5', name: 'GRIJALDO, JESSIE', role: 'FACULTY', rank: '8', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 0, row: 2, cols: 4, rows: 6 } },
+          { id: 'bc-6', name: 'HANDOG, EDUARDO', role: 'FACULTY', rank: '7', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 1, row: 2, cols: 4, rows: 6 } },
+          { id: 'bc-7', name: 'MAWIS, EMMANUEL ANGELO', role: 'FACULTY', rank: '6', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 2, row: 2, cols: 4, rows: 6 } },
+          { id: 'bc-8', name: 'MILLAN, PABLO', role: 'FACULTY', rank: '5', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 3, row: 2, cols: 4, rows: 6 } },
+          { id: 'bc-9', name: 'MIRAFLOR, JOHN LUKE', role: 'FACULTY', rank: '4', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 0, row: 3, cols: 4, rows: 6 } },
+          { id: 'bc-10', name: 'MORALES, BERNADETTE ANNE', role: 'FACULTY', rank: '3', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 1, row: 3, cols: 4, rows: 6 } },
+          { id: 'bc-11', name: 'RAMOS, ZOILO', role: 'FACULTY', rank: '2', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 2, row: 3, cols: 4, rows: 6 } },
+          { id: 'bc-12', name: 'ROJO, JOANNA JUVYJOY', role: 'FACULTY', rank: 'A', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 3, row: 3, cols: 4, rows: 6 } },
+          { id: 'bc-13', name: 'ROMAN-TAMESIS, JANICE', role: 'FACULTY', rank: 'Q', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 0, row: 4, cols: 4, rows: 6 } },
+          { id: 'bc-14', name: 'SAN LUIS, CARL VINCENT', role: 'FACULTY', rank: 'J', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 1, row: 4, cols: 4, rows: 6 } },
+          { id: 'bc-15', name: 'SOBERANO, MARIVI', role: 'FACULTY', rank: '10', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 2, row: 4, cols: 4, rows: 6 } },
+          { id: 'bc-16', name: 'TICLAO, ANGELIQUE MIRA', role: 'FACULTY', rank: '9', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 3, row: 4, cols: 4, rows: 6 } },
+          { id: 'bc-17', name: 'VIRIÑA, CARLITO', role: 'FACULTY', rank: '8', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 1, row: 5, cols: 4, rows: 6 } },
+          { id: 'bc-18', name: 'YRIGAN, CHRISTOPHER', role: 'FACULTY', rank: '7', isLeader: false, sheetHint: 'bcjmma', gridPos: { col: 2, row: 5, cols: 4, rows: 6 } }
+        ]
+      }
+    ];
+
+    // Map of personId -> cropped dataURL image
+    const croppedFaceMap = {};
+
+    // App interactive state
+    let soundFXEnabled = true;
+    let aiVoiceEnabled = true;
+    let vrTiltEnabled = true;
+    let activeSectorFilter = 'ALL';
+    let searchQuery = '';
+    let solitaireExpanded = false;
+    let lastSpokenId = '';
+    let lastSpokenTime = 0;
+    let activeSpotlightMember = null;
+
+    /*************************************************************************
+     * 2. WEB AUDIO API SYNTHESIZER (HOVER CHIME, REVEAL & MAGIC BUBBLE POP!)
+     *************************************************************************/
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // Subtle crystalline hover sound
+    function playHoverChime() {
+      if (!soundFXEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(1040, now + 0.09);
+
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } catch (e) {}
+    }
+
+    // Card reveal arpeggio when opening spotlight card
+    function playCardRevealSound() {
+      if (!soundFXEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const now = ctx.currentTime + idx * 0.045;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        });
+      } catch (e) {}
+    }
+
+    // MAGIC BUBBLE-POP VANISH SOUND EFFECT ("Nawala na parang bula")
+    function playMagicBubblePopSound() {
+      if (!soundFXEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // 1. Multiple resonant soap-bubble pops at staggered intervals
+        const popTimes = [0, 0.06, 0.13, 0.21, 0.30];
+        popTimes.forEach((offset, i) => {
+          const t = now + offset;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          const baseFreq = 420 + i * 165;
+          osc.frequency.setValueAtTime(baseFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 2.45, t + 0.075);
+
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.085);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.09);
+        });
+
+        // 2. Shimmering fairy-dust vanish sweep
+        const shimmerOsc = ctx.createOscillator();
+        const shimmerGain = ctx.createGain();
+        shimmerOsc.type = 'sine';
+        shimmerOsc.frequency.setValueAtTime(1450, now + 0.05);
+        shimmerOsc.frequency.exponentialRampToValueAtTime(480, now + 0.45);
+        shimmerGain.gain.setValueAtTime(0.07, now + 0.05);
+        shimmerGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.48);
+
+        shimmerOsc.connect(shimmerGain);
+        shimmerGain.connect(ctx.destination);
+        shimmerOsc.start(now + 0.05);
+        shimmerOsc.stop(now + 0.5);
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * 3. AI VOICE ANNOUNCER (WEB SPEECH API)
+     *************************************************************************/
+    function speakPersonAI(member, sectorName, force = false) {
+      if (!aiVoiceEnabled || !('speechSynthesis' in window)) return;
+      const now = Date.now();
+      if (!force && lastSpokenId === member.id && now - lastSpokenTime < 3500) {
+        return;
+      }
+      lastSpokenId = member.id;
+      lastSpokenTime = now;
+
+      try {
+        window.speechSynthesis.cancel();
+        // Format "LASTNAME, FIRSTNAME" into natural spoken order
+        let cleanName = member.name;
+        if (cleanName.includes(',') && !cleanName.startsWith('DR.') && !cleanName.startsWith('MS.') && !cleanName.startsWith('MR.') && !cleanName.startsWith('ENGR.')) {
+          const parts = cleanName.split(',').map(s => s.trim());
+          cleanName = `${parts[1]} ${parts[0]}`;
+        }
+        const utterance = new SpeechSynthesisUtterance(`${cleanName}, ${member.role}, ${sectorName}`);
+        utterance.rate = 1.04;
+        utterance.pitch = 1.06;
+        utterance.volume = 0.9;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * 4. STYLIZED PORTRAIT AVATAR GENERATOR + AUTO FACE CROPPER ENGINE
+     *************************************************************************/
+    function getInitials(name) {
+      const cleaned = name.replace(/^(DR\.|MS\.|MR\.|ENGR\.)\s*/i, '').replace(/,/g, ' ').trim();
+      const parts = cleaned.split(/\s+/).filter(Boolean);
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function getAvatarSVGDataUrl(member, sector) {
+      if (croppedFaceMap[member.id]) {
+        return croppedFaceMap[member.id];
+      }
+      const initials = getInitials(member.name);
+      const isLeader = member.isLeader;
+      const bg1 = isLeader ? '#991b1b' : '#1e1b4b';
+      const bg2 = isLeader ? '#d97706' : '#4c1d95';
+      const ring = isLeader ? '#fde047' : '#a5b4fc';
+
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+          <defs>
+            <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${bg1}"/>
+              <stop offset="100%" stop-color="${bg2}"/>
+            </linearGradient>
+          </defs>
+          <rect width="220" height="220" rx="20" fill="url(#g)"/>
+          <circle cx="110" cy="82" r="36" fill="rgba(255,255,255,0.18)" stroke="${ring}" stroke-width="3"/>
+          <path d="M48 195 C48 148, 172 148, 172 195" fill="rgba(255,255,255,0.16)" stroke="${ring}" stroke-width="3"/>
+          <text x="110" y="94" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-weight="800" font-size="30">${initials}</text>
+          <rect x="24" y="176" width="172" height="26" rx="13" fill="rgba(0,0,0,0.55)"/>
+          <text x="110" y="193" text-anchor="middle" fill="#fde68a" font-family="Inter, sans-serif" font-weight="700" font-size="11">${sector.shortName.substring(0, 20)}</text>
+        </svg>
+      `;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
+    }
+
+    // Automatic Face Cropper from Uploaded Org Chart Sheets
+    async function handleOrgPhotosUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      showToast('📸', `Processing ${files.length} org chart photo(s) to extract faces...`);
+      let mappedCount = 0;
+
+      for (const file of files) {
+        const img = await loadImageFromFile(file);
+        const sheetType = detectSheetTypeFromImage(img, file.name);
+        mappedCount += cropFacesFromSheet(img, sheetType);
+      }
+
+      document.getElementById('faceCropStatusText').innerHTML =
+        `<span class="text-emerald-300 font-bold">Success!</span> Extracted and mapped <strong>${mappedCount}</strong> portrait crops from ${files.length} uploaded photo(s).`;
+      playCardRevealSound();
+      renderAllViews();
+      showToast('✅', `Mapped ${mappedCount} faces onto the 3D Chart & Solitaire Cards!`);
+    }
+
+    function loadImageFromFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Heuristic sheet classifier based on image dimensions & filename or sequential order
+    let uploadBatchCounter = 0;
+    function detectSheetTypeFromImage(img, filename) {
+      const lower = filename.toLowerCase();
+      if (lower.includes('lang')) return 'langhum';
+      if (lower.includes('sci') && lower.includes('lab')) return 'scilab';
+      if (lower.includes('sci')) return 'scimath';
+      if (lower.includes('bcj')) return 'bcjmma';
+      if (lower.includes('psych')) return 'psych_admin';
+      if (lower.includes('pe') || lower.includes('phys')) return 'pe';
+      if (lower.includes('soc')) return 'socsci';
+      if (lower.includes('admin')) return 'admin';
+
+      // Landscape master photo vs portrait close-up sheets
+      if (img.width > img.height * 1.15) {
+        return 'master_overview';
+      }
+
+      const cycle = ['langhum', 'scimath', 'bcjmma', 'psych_admin', 'pe', 'socsci', 'admin', 'scilab'];
+      const picked = cycle[uploadBatchCounter % cycle.length];
+      uploadBatchCounter++;
+      return picked;
+    }
+
+    function cropFacesFromSheet(img, sheetType) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 220;
+      canvas.height = 220;
+
+      let count = 0;
+
+      // Calibrated region mappings for each department sheet
+      const sheetRegions = {
+        langhum: { x0: 0.18, y0: 0.14, x1: 0.82, y1: 0.91 },
+        scimath: { x0: 0.25, y0: 0.06, x1: 0.78, y1: 0.71 },
+        scilab: { x0: 0.22, y0: 0.78, x1: 0.78, y1: 0.95 },
+        bcjmma: { x0: 0.16, y0: 0.07, x1: 0.88, y1: 0.90 },
+        psych_admin: { x0: 0.22, y0: 0.08, x1: 0.75, y1: 0.62 },
+        pe: { x0: 0.18, y0: 0.08, x1: 0.78, y1: 0.90 },
+        socsci: { x0: 0.12, y0: 0.07, x1: 0.86, y1: 0.94 },
+        admin: { x0: 0.30, y0: 0.08, x1: 0.62, y1: 0.95 }
+      };
+
+      SECTORS.forEach(sector => {
+        sector.members.forEach(member => {
+          const matchesSheet =
+            member.sheetHint === sheetType ||
+            (sheetType === 'scimath' && member.sheetHint === 'scilab') ||
+            (sheetType === 'psych_admin' && member.id === 'adm-6');
+
+          if (matchesSheet && member.gridPos) {
+            const reg = sheetRegions[member.sheetHint] || { x0: 0.15, y0: 0.1, x1: 0.85, y1: 0.9 };
+            const cellW = (reg.x1 - reg.x0) / member.gridPos.cols;
+            const cellH = (reg.y1 - reg.y0) / member.gridPos.rows;
+
+            const cx = reg.x0 + (member.gridPos.col + 0.5) * cellW;
+            const cy = reg.y0 + (member.gridPos.row + 0.42) * cellH;
+
+            const boxW = Math.min(cellW * 0.62, cellH * 0.68);
+            const boxH = boxW;
+
+            const sx = Math.max(0, (cx - boxW / 2) * img.width);
+            const sy = Math.max(0, (cy - boxH / 2) * img.height);
+            const sw = Math.min(img.width - sx, boxW * img.width);
+            const sh = Math.min(img.height - sy, boxH * img.height);
+
+            if (sw > 10 && sh > 10) {
+              ctx.clearRect(0, 0, 220, 220);
+              ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 220, 220);
+              croppedFaceMap[member.id] = canvas.toDataURL('image/jpeg', 0.9);
+              count++;
+            }
+          }
+        });
+      });
+
+      return count;
+    }
+
+    // Manual Single Person Photo Assigner
+    function openManualPhotoAssigner() {
+      const select = document.getElementById('manualPersonSelect');
+      select.innerHTML = '';
+      SECTORS.forEach(sec => {
+        const group = document.createElement('optgroup');
+        group.label = sec.name;
+        sec.members.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = `${m.name} (${m.role})`;
+          group.appendChild(opt);
+        });
+        select.appendChild(group);
+      });
+      document.getElementById('manualPhotoModal').classList.remove('hidden');
+      document.getElementById('manualPhotoModal').classList.add('flex');
+    }
+
+    function closeManualPhotoAssigner() {
+      document.getElementById('manualPhotoModal').classList.add('hidden');
+      document.getElementById('manualPhotoModal').classList.remove('flex');
+    }
+
+    async function handleSinglePersonPhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const personId = document.getElementById('manualPersonSelect').value;
+      const img = await loadImageFromFile(file);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 240;
+      canvas.height = 240;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 240, 240);
+
+      croppedFaceMap[personId] = canvas.toDataURL('image/jpeg', 0.92);
+      playCardRevealSound();
+      renderAllViews();
+      showToast('🖼️', 'Updated portrait photo on both 3D Org Chart and Solitaire Card!');
+    }
+
+    /*************************************************************************
+     * 5. RENDERING 3D VR ORGANIZATIONAL CHART & SOLITAIRE DECK
+     *************************************************************************/
+    function renderSectorFilters() {
+      const bar = document.getElementById('sectorFilterBar');
+      const allBtn = `
+        <button onclick="setSectorFilter('ALL')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+          activeSectorFilter === 'ALL'
+            ? 'bg-amber-500 text-black shadow-md'
+            : 'bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10'
+        }">
+          All Sectors (8)
+        </button>
+      `;
+      const sectorBtns = SECTORS.map(sec => `
+        <button onclick="setSectorFilter('${sec.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+          activeSectorFilter === sec.id
+            ? 'bg-red-700 text-amber-200 border border-amber-400 shadow-md'
+            : 'bg-white/5 hover:bg-white/15 text-slate-300 border border-white/10'
+        }">
+          ${sec.suit} ${sec.shortName}
+        </button>
+      `).join('');
+      bar.innerHTML = allBtn + sectorBtns;
+    }
+
+    function setSectorFilter(sectorId) {
+      activeSectorFilter = sectorId;
+      playHoverChime();
+      renderAllViews();
+    }
+
+    function filterPersonnel() {
+      searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+      renderAllViews();
+    }
+
+    function getFilteredSectors() {
+      return SECTORS
+        .filter(sec => activeSectorFilter === 'ALL' || sec.id === activeSectorFilter)
+        .map(sec => {
+          const filteredMembers = sec.members.filter(m => {
+            if (!searchQuery) return true;
+            return (
+              m.name.toLowerCase().includes(searchQuery) ||
+              m.role.toLowerCase().includes(searchQuery) ||
+              sec.name.toLowerCase().includes(searchQuery)
+            );
+          });
+          return { ...sec, members: filteredMembers };
+        })
+        .filter(sec => sec.members.length > 0);
+    }
+
+    // Render 3D Spatial Organizational Chart
+    function renderVROrgChart() {
+      const board = document.getElementById('vrSpatialBoard');
+      const filteredSectors = getFilteredSectors();
+
+      if (filteredSectors.length === 0) {
+        board.innerHTML = `
+          <div class="text-center py-16 text-slate-400">
+            <p class="text-lg font-semibold">No matching faculty or staff found for "${searchQuery}".</p>
+          </div>
+        `;
+        return;
+      }
+
+      board.innerHTML = filteredSectors.map(sector => {
+        const leaders = sector.members.filter(m => m.isLeader);
+        const staff = sector.members.filter(m => !m.isLeader);
+
+        return `
+          <div class="rounded-2xl bg-slate-950/75 border border-white/10 p-4 sm:p-5 shadow-xl">
+            <!-- Department Header Banner -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-white/10">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-lg bg-gradient-to-br ${sector.accent} flex items-center justify-center text-white font-bold shadow">
+                  ${sector.suit}
+                </span>
+                <div>
+                  <h3 class="font-display font-bold text-sm sm:text-lg text-amber-200 tracking-wide">${sector.name}</h3>
+                  <span class="text-[11px] text-slate-400">College of Arts and Sciences • LPU Manila</span>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${sector.badgeBg}">
+                ${sector.members.length} Personnel
+              </span>
+            </div>
+
+            <!-- Leadership Tier (Dean / Chairs) -->
+            ${leaders.length > 0 ? `
+              <div class="flex flex-wrap justify-center gap-4 mb-5">
+                ${leaders.map(member => renderVRNodeCard(member, sector, true)).join('')}
+              </div>
+            ` : ''}
+
+            <!-- Faculty & Staff Grid -->
+            ${staff.length > 0 ? `
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                ${staff.map(member => renderVRNodeCard(member, sector, false)).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderVRNodeCard(member, sector, isFeatured) {
+      const avatarSrc = getAvatarSVGDataUrl(member, sector);
+      return `
+        <div
+          onmouseenter="handleCardHover('${member.id}', '${sector.id}')"
+          onclick="openSpotlightCard('${member.id}', '${sector.id}')"
+          class="vr-node-card cursor-pointer rounded-2xl p-3 flex flex-col items-center text-center ${
+            isFeatured ? 'w-full sm:w-64 border-amber-400/50 bg-gradient-to-b from-red-950/60 to-slate-950/95' : ''
+          }"
+        >
+          <div class="relative mb-2.5">
+            <img
+              src="${avatarSrc}"
+              alt="${member.name}"
+              class="${isFeatured ? 'w-24 h-24' : 'w-16 h-16 sm:w-20 sm:h-20'} rounded-xl object-cover border-2 ${
+                isFeatured ? 'border-amber-400 shadow-lg shadow-amber-500/20' : 'border-white/25'
+              }"
+            />
+            <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-slate-900 border border-amber-400/60 text-[11px] font-extrabold text-amber-300 flex items-center justify-center shadow">
+              ${member.rank}
+            </span>
+          </div>
+          <h4 class="font-bold text-xs sm:text-[13px] text-white leading-snug line-clamp-2">${member.name}</h4>
+          <p class="text-[10px] font-semibold uppercase tracking-wider mt-1 ${
+            isFeatured ? 'text-amber-300' : 'text-slate-400'
+          } line-clamp-2">
+            ${member.role}
+          </p>
+        </div>
+      `;
+    }
+
+    // Render Solitaire Sector Columns & Cards Below Org Chart
+    function renderSolitaireDeck() {
+      const grid = document.getElementById('solitaireBoardGrid');
+      const filteredSectors = getFilteredSectors();
+
+      grid.innerHTML = filteredSectors.map(sector => {
+        return `
+          <div class="solitaire-pile flex flex-col">
+            <!-- Pile Header -->
+            <div class="flex items-center justify-between mb-3 px-2 py-1.5 rounded-xl bg-gradient-to-r ${sector.accent} text-white shadow">
+              <div class="flex items-center gap-1.5 truncate">
+                <span class="text-base">${sector.suit}</span>
+                <span class="font-display font-bold text-xs tracking-wide truncate">${sector.shortName}</span>
+              </div>
+              <span class="text-[10px] font-extrabold bg-black/40 px-2 py-0.5 rounded-full">
+                ${sector.members.length}
+              </span>
+            </div>
+
+            <!-- Solitaire Stacked / Fanned Cards -->
+            <div class="${solitaireExpanded ? 'space-y-3' : 'solitaire-stack'} pt-1">
+              ${sector.members.map((member, idx) => renderSolitairePlayingCard(member, sector, idx)).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSolitairePlayingCard(member, sector, index) {
+      const avatarSrc = getAvatarSVGDataUrl(member, sector);
+      return `
+        <div
+          style="z-index: ${index + 1};"
+          onmouseenter="handleCardHover('${member.id}', '${sector.id}')"
+          onclick="openSpotlightCard('${member.id}', '${sector.id}')"
+          class="solitaire-card p-3"
+        >
+          <!-- Top Card Corner Index + Name Header (Always visible even when stacked!) -->
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-amber-900/15">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-display font-extrabold text-sm ${sector.suitColor} shrink-0">
+                ${member.rank}${sector.suit}
+              </span>
+              <span class="font-extrabold text-xs text-slate-900 truncate">
+                ${member.name}
+              </span>
+            </div>
+            <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-red-900 text-amber-200 shrink-0">
+              ${member.isLeader ? 'HEAD' : 'CAS'}
+            </span>
+          </div>
+
+          <!-- Card Body: Portrait Face + Role + Sector -->
+          <div class="mt-2.5 flex items-center gap-3">
+            <img
+              src="${avatarSrc}"
+              alt="${member.name}"
+              class="w-16 h-16 rounded-xl object-cover border-2 border-amber-600/70 shadow-sm shrink-0 bg-slate-900"
+            />
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-red-800 leading-tight">
+                ${member.role}
+              </p>
+              <p class="text-[11px] font-semibold text-slate-600 mt-1 truncate">
+                ${sector.name}
+              </p>
+              <div class="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-md">
+                <span>✨ Click to Inspect</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Inverted Solitaire Corner -->
+          <div class="mt-2 pt-1 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500 font-semibold">
+            <span>LPU MANILA</span>
+            <span class="font-display font-bold ${sector.suitColor}">${member.rank}${sector.suit}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleSolitaireSpread() {
+      solitaireExpanded = !solitaireExpanded;
+      const btn = document.getElementById('btnSpreadMode');
+      btn.textContent = solitaireExpanded
+        ? '🃏 Mode: Expanded List View'
+        : '🂡 Mode: Classic Solitaire Cascade';
+      playHoverChime();
+      renderSolitaireDeck();
+    }
+
+    /*************************************************************************
+     * 6. HOVER, SPOTLIGHT MODAL & CLICK-OUTSIDE MAGIC BUBBLE VANISH
+     *************************************************************************/
+    function findMemberAndSector(memberId, sectorId) {
+      const sector = SECTORS.find(s => s.id === sectorId) || SECTORS[0];
+      const member = sector.members.find(m => m.id === memberId) || sector.members[0];
+      return { member, sector };
+    }
+
+    function handleCardHover(memberId, sectorId) {
+      playHoverChime();
+      const { member, sector } = findMemberAndSector(memberId, sectorId);
+      speakPersonAI(member, sector.name, false);
+    }
+
+    function openSpotlightCard(memberId, sectorId) {
+      const { member, sector } = findMemberAndSector(memberId, sectorId);
+      activeSpotlightMember = { member, sector };
+
+      playCardRevealSound();
+      speakPersonAI(member, sector.name, true);
+
+      const avatarSrc = getAvatarSVGDataUrl(member, sector);
+      const container = document.getElementById('spotlightCardContainer');
+
+      container.innerHTML = `
+        <div id="activeSpotlightCard" class="spotlight-card-enter rounded-3xl bg-gradient-to-b from-[#fffdf8] to-[#f2eadc] text-slate-900 border-4 border-amber-400 shadow-[0_25px_70px_rgba(0,0,0,0.9)] p-6 relative overflow-hidden">
+          <!-- Top Playing Card Header -->
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex flex-col items-center leading-none">
+              <span class="font-display font-extrabold text-2xl ${sector.suitColor}">${member.rank}</span>
+              <span class="text-xl ${sector.suitColor}">${sector.suit}</span>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-red-900 text-amber-200 shadow">
+              LPU Manila • CAS
+            </span>
+            <div class="flex flex-col items-center leading-none rotate-180">
+              <span class="font-display font-extrabold text-2xl ${sector.suitColor}">${member.rank}</span>
+              <span class="text-xl ${sector.suitColor}">${sector.suit}</span>
+            </div>
+          </div>
+
+          <!-- Large Portrait Frame -->
+          <div class="flex flex-col items-center text-center">
+            <div class="relative mb-4">
+              <img
+                src="${avatarSrc}"
+                alt="${member.name}"
+                class="w-40 h-40 rounded-2xl object-cover border-4 border-amber-500 shadow-xl bg-slate-900"
+              />
+              <span class="absolute -bottom-3 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-slate-900 text-amber-300 text-[11px] font-bold border border-amber-400 whitespace-nowrap">
+                ${sector.shortName}
+              </span>
+            </div>
+
+            <h3 class="font-display font-extrabold text-xl text-slate-950 mt-2 leading-snug">
+              ${member.name}
+            </h3>
+            <p class="text-xs font-extrabold uppercase tracking-widest text-red-800 mt-1">
+              ${member.role}
+            </p>
+            <p class="text-xs text-slate-600 mt-2">
+              Sector: <strong>${sector.name}</strong>
+            </p>
+
+            <!-- Replay AI Voice Button -->
+            <button
+              onclick="replayActiveVoice()"
+              class="mt-4 px-4 py-2 rounded-xl bg-gradient-to-r from-red-800 to-amber-600 hover:from-red-700 hover:to-amber-500 text-white text-xs font-bold flex items-center gap-2 shadow-md transition"
+            >
+              <span>🗣️</span>
+              <span>Announce Name & Sector</span>
+            </button>
+          </div>
+
+          <!-- Instruction Hint -->
+          <div class="mt-5 pt-3 border-t border-amber-900/15 text-center text-[11px] font-semibold text-slate-500">
+            🫧 Click anywhere outside this card to vanish like magic bubbles!
+          </div>
+        </div>
+      `;
+
+      const backdrop = document.getElementById('cardSpotlightBackdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function replayActiveVoice() {
+      if (!activeSpotlightMember) return;
+      speakPersonAI(activeSpotlightMember.member, activeSpotlightMember.sector.name, true);
+    }
+
+    // CLICK OUTSIDE CARD -> MAGIC BUBBLE VANISH + SOAP BUBBLE PARTICLES + MAGIC SOUND!
+    function dismissSpotlightWithMagicBubbles(event) {
+      const card = document.getElementById('activeSpotlightCard');
+      const backdrop = document.getElementById('cardSpotlightBackdrop');
+      if (!card || backdrop.classList.contains('hidden')) return;
+
+      // Play magic bubble-pop sound effect ("nawala ng parang bula")
+      playMagicBubblePopSound();
+
+      // Spawn burst of floating iridescent soap bubbles around the card
+      const rect = card.getBoundingClientRect();
+      spawnMagicSoapBubbles(rect);
+
+      // Animate card dissolving into bubbles
+      card.classList.remove('spotlight-card-enter');
+      card.classList.add('magic-bubble-dissolve');
+
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+        backdrop.classList.remove('flex');
+        activeSpotlightMember = null;
+      }, 620);
+    }
+
+    function spawnMagicSoapBubbles(rect) {
+      const bubbleCount = 28;
+      for (let i = 0; i < bubbleCount; i++) {
+        const bubble = document.createElement('div');
+        bubble.className = 'soap-bubble';
+
+        const size = 14 + Math.random() * 34;
+        const startX = rect.left + Math.random() * rect.width;
+        const startY = rect.top + Math.random() * rect.height;
+        const tx = (Math.random() - 0.5) * 220;
+        const ty = -90 - Math.random() * 190;
+        const dur = 0.75 + Math.random() * 0.65;
+
+        bubble.style.width = `${size}px`;
+        bubble.style.height = `${size}px`;
+        bubble.style.left = `${startX}px`;
+        bubble.style.top = `${startY}px`;
+        bubble.style.setProperty('--tx', `${tx}px`);
+        bubble.style.setProperty('--ty', `${ty}px`);
+        bubble.style.setProperty('--dur', `${dur}s`);
+
+        document.body.appendChild(bubble);
+        setTimeout(() => {
+          bubble.remove();
+        }, dur * 1000 + 100);
+      }
+    }
+
+    /*************************************************************************
+     * 7. 3D VR PARALLAX TILT & HEADER CONTROL TOGGLES
+     *************************************************************************/
+    function initVRParallax() {
+      const wrapper = document.getElementById('vrStageWrapper');
+      const board = document.getElementById('vrSpatialBoard');
+
+      wrapper.addEventListener('mousemove', (e) => {
+        if (!vrTiltEnabled) {
+          board.style.transform = 'rotateX(0deg) rotateY(0deg)';
+          return;
+        }
+        const rect = wrapper.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width - 0.5;
+        const relY = (e.clientY - rect.top) / rect.height - 0.5;
+        const rotateY = relX * 7;
+        const rotateX = -relY * 5;
+        board.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+      });
+
+      wrapper.addEventListener('mouseleave', () => {
+        board.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      });
+    }
+
+    function toggleSoundFX() {
+      soundFXEnabled = !soundFXEnabled;
+      document.getElementById('iconAudio').textContent = soundFXEnabled ? '🔊' : '🔇';
+      document.getElementById('labelAudio').textContent = soundFXEnabled ? 'SFX: ON' : 'SFX: OFF';
+      if (soundFXEnabled) playHoverChime();
+    }
+
+    function toggleAIVoice() {
+      aiVoiceEnabled = !aiVoiceEnabled;
+      document.getElementById('iconVoice').textContent = aiVoiceEnabled ? '🗣️' : '🤫';
+      document.getElementById('labelVoice').textContent = aiVoiceEnabled ? 'AI Voice: ON' : 'AI Voice: OFF';
+      if (!aiVoiceEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function toggleVRMode() {
+      vrTiltEnabled = !vrTiltEnabled;
+      document.body.classList.toggle('vr-mode-active', vrTiltEnabled);
+      document.getElementById('labelVR').textContent = vrTiltEnabled ? 'VR 3D Tilt: ON' : 'VR 3D Tilt: OFF';
+      playHoverChime();
+    }
+
+    /*************************************************************************
+     * 8. FULL SOURCE CODE MODAL & CLIPBOARD COPY
+     *************************************************************************/
+    function openSourceModal() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      document.getElementById('sourceCodeTextarea').value = fullHtml;
+      document.getElementById('sourceCodeModal').classList.remove('hidden');
+      document.getElementById('sourceCodeModal').classList.add('flex');
+    }
+
+    function closeSourceModal() {
+      document.getElementById('sourceCodeModal').classList.add('hidden');
+      document.getElementById('sourceCodeModal').classList.remove('flex');
+    }
+
+    function copyFullSourceCode() {
+      const textarea = document.getElementById('sourceCodeTextarea');
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+      document.execCommand('copy');
+      playCardRevealSound();
+      showToast('📋', 'Full HTML/CSS/JS source code copied to clipboard!');
+    }
+
+    function showToast(icon, text) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastText').textContent = text;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 3600);
+    }
+
+    function renderAllViews() {
+      const total = SECTORS.reduce((acc, s) => acc + s.members.length, 0);
+      document.getElementById('totalPersonnelCount').textContent = total;
+      renderSectorFilters();
+      renderVROrgChart();
+      renderSolitaireDeck();
+    }
+
+    // Initialize on Window Load
+    window.onload = function () {
+      renderAllViews();
+      initVRParallax();
+    };
+  </script>
+</body>
+</html>
